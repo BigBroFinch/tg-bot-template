@@ -26,10 +26,22 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  macos-build-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec node --import tsx --test tests/build.test.ts
+
   auto-merge:
     if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
-    needs: build-and-test
+    needs: [build-and-test, macos-build-test]
     permissions:
       contents: write
       pull-requests: write
@@ -39,9 +51,19 @@ jobs:
         uses: dependabot/fetch-metadata@v3.1.0
         with:
           github-token: '${{ secrets.GITHUB_TOKEN }}'
-      - name: Auto-merge
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
-        run: gh pr merge --auto --squash "$PR_URL"
+      - name: Auto-merge patch and minor updates
         env:
-          PR_URL: ${{github.event.pull_request.html_url}}
-          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A grouped PR can contain both a patch and an unclassified change.
+          if jq -e '
+            type == "array" and length > 0 and
+            all(.[]; .updateType | IN("version-update:semver-patch", "version-update:semver-minor"))
+          ' <<< "${UPDATES:-[]}" > /dev/null; then
+            gh pr merge --auto --squash --match-head-commit "$PR_HEAD_SHA" "$PR_URL"
+          else
+            echo "Leaving this dependency update for manual review."
+          fi
