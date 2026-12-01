@@ -1,54 +1,56 @@
 {
-  "name": "telegram-bot-template",
+  "name": "tg-bot-template",
   "type": "module",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@12.25.1",
   "description": "Telegram bot starter template",
+  "author": "deptyped <deptyped@gmail.com>",
+  "license": "MIT",
   "imports": {
     "#root/*": "./build/src/*"
   },
-  "author": "deptyped <deptyped@gmail.com>",
-  "license": "MIT",
   "engines": {
-    "node": ">=20.0.0",
-    "npm": ">=8.0.0"
+    "node": "^22.22.2 || >=24.15.0",
+    "pnpm": "12.25.1"
   },
   "scripts": {
     "lint": "eslint .",
     "format": "eslint . --fix",
-    "typecheck": "tsc",
-    "build": "tsc --noEmit false",
-    "dev": "tsc-watch --onSuccess \"tsx ./src/main.ts\"",
-    "start": "tsc && tsx ./src/main.ts",
-    "start:force": "tsx ./src/main.ts",
-    "prepare": "husky || true"
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "dev": "tsx watch src/main.ts",
+    "start": "node build/src/main.js",
+    "prepare": "husky",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@grammyjs/auto-chat-action": "0.1.1",
-    "@grammyjs/commands": "1.0.8",
-    "@grammyjs/hydrate": "1.4.1",
+    "@grammyjs/commands": "1.4.0",
+    "@grammyjs/hydrate": "1.7.0",
     "@grammyjs/i18n": "1.1.2",
-    "@grammyjs/parse-mode": "1.11.1",
+    "@grammyjs/parse-mode": "2.3.0",
     "@grammyjs/runner": "2.0.3",
-    "@grammyjs/types": "3.20.0",
-    "@hono/node-server": "1.14.2",
+    "@grammyjs/types": "5.2.0",
+    "@hono/node-server": "2.1.11",
     "callback-data": "1.1.1",
-    "grammy": "1.36.1",
-    "hono": "4.10.3",
-    "iso-639-1": "3.1.5",
-    "pino": "9.9.0",
-    "pino-pretty": "13.0.0",
-    "tsx": "4.20.4",
-    "valibot": "0.42.1"
+    "grammy": "1.48.0",
+    "hono": "4.13.23",
+    "iso-639-1": "3.1.7",
+    "pino": "10.4.0",
+    "pino-pretty": "13.2.0",
+    "valibot": "1.5.0"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "4.12.0",
-    "@types/node": "^22.15.21",
-    "eslint": "^9.27.0",
+    "@antfu/eslint-config": "10.0.0",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
     "husky": "^9.1.7",
-    "lint-staged": "^15.5.1",
-    "tsc-watch": "^6.3.1",
-    "typescript": "^5.9.2"
+    "lint-staged": "^17.6.3",
+    "proper-lockfile": "4.1.2",
+    "tsx": "4.23.15",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-native": "npm:typescript@^7.0.2"
   },
   "lint-staged": {
     "*.ts": "eslint"

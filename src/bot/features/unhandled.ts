@@ -1,17 +1,14 @@
 import type { Context } from '#root/bot/context.js'
-import { logHandle } from '#root/bot/helpers/logging.js'
+import { fmt } from '@grammyjs/parse-mode'
 import { Composer } from 'grammy'
+import { logHandle } from '#root/bot/helpers/logging.js'
 
-const composer = new Composer<Context>()
-
-const feature = composer.chatType('private')
-
-feature.on('message', logHandle('unhandled-message'), (ctx) => {
-  return ctx.reply(ctx.t('unhandled'))
+export const unhandledFeature = new Composer<Context>()
+unhandledFeature.on('message', logHandle('unhandled-message'), (ctx) => {
+  const { text, entities } = fmt`${ctx.t('unhandled')}`
+  return ctx.reply(text, { entities })
 })
 
-feature.on('callback_query', logHandle('unhandled-callback-query'), (ctx) => {
+unhandledFeature.on('callback_query', logHandle('unhandled-callback-query'), (ctx) => {
   return ctx.answerCallbackQuery()
 })
-
-export { composer as unhandledFeature }

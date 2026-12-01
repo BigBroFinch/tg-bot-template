@@ -1,20 +1,19 @@
-import type { Context } from '#root/bot/context.js'
-import type { Update } from '@grammyjs/types'
 import type { Middleware } from 'grammy'
+import type { Context } from '#root/bot/context.js'
+import { API_CONSTANTS } from 'grammy'
 
-export function getUpdateInfo(ctx: Context): Omit<Update, 'update_id'> {
-  const { update_id, ...update } = ctx.update
-
-  return update
+export function updateLogFields(ctx: Context) {
+  return {
+    event: 'bot.update',
+    updateType: API_CONSTANTS.ALL_UPDATE_TYPES.find(type => Object.hasOwn(ctx.update, type)) ?? 'unknown',
+    handler: ctx.updateLog.handler,
+    durationMs: Math.round(performance.now() - ctx.updateLog.startedAt),
+  }
 }
 
-export function logHandle(id: string): Middleware<Context> {
+export function logHandle(handler: string): Middleware<Context> {
   return (ctx, next) => {
-    ctx.logger.info({
-      msg: `Handle "${id}"`,
-      ...(id.startsWith('unhandled') ? { update: getUpdateInfo(ctx) } : {}),
-    })
-
+    ctx.updateLog.handler = handler
     return next()
   }
 }

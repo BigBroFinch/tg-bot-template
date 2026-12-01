@@ -19,6 +19,10 @@ language-changed = Language successfully changed!
 ## Admin Feature
 
 admin-commands-updated = Commands updated.
+admin-commands-report =
+    Updated { $updated } of { $total } command menus.
+    Failed menus ({ $failed }):
+admin-commands-more = … and { $count } more.
 
 ## Unhandled Feature
 

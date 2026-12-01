@@ -1,8 +1,5 @@
-import type { Logger } from '#root/logger.js'
+import type { RequestIdVariables } from 'hono/request-id'
 
 export interface Env {
-  Variables: {
-    requestId: string
-    logger: Logger
-  }
+  Variables: RequestIdVariables
 }

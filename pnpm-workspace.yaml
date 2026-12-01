@@ -1,0 +1,8 @@
+# Keep the application dependency graph in one YAML document for GitHub.
+pmOnFail: ignore
+
+packages:
+  - .
+
+allowBuilds:
+  esbuild: true

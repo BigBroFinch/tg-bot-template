@@ -1,102 +1,51 @@
 import type { Bot } from '#root/bot/index.js'
-import type { Config } from '#root/config.js'
+import type { WebhookConfig } from '#root/config.js'
 import type { Logger } from '#root/logger.js'
 import type { Env } from '#root/server/environment.js'
-import { setLogger } from '#root/server/middlewares/logger.js'
-import { requestId } from '#root/server/middlewares/request-id.js'
-import { requestLogger } from '#root/server/middlewares/request-logger.js'
-import { serve } from '@hono/node-server'
+import { once } from 'node:events'
+import { createAdaptorServer } from '@hono/node-server'
 import { webhookCallback } from 'grammy'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import { getPath } from 'hono/utils/url'
+import { methodNotAllowed } from 'hono/method-not-allowed'
+import { requestId } from 'hono/request-id'
+import { requestLogger } from '#root/server/middlewares/request-logger.js'
 
 interface Dependencies {
   bot: Bot
-  config: Config
+  config: WebhookConfig
   logger: Logger
 }
 
-export function createServer(dependencies: Dependencies) {
-  const {
-    bot,
-    config,
-    logger,
-  } = dependencies
+export function createWebhookApp({ bot, config, logger }: Dependencies) {
+  const app = new Hono<Env>()
+  app.use(requestId({ headerName: '' }))
+  app.use(requestLogger(logger.child({ botMode: 'webhook' }), config.webhookPath))
+  app.use(methodNotAllowed({ app }))
 
-  const server = new Hono<Env>()
-
-  server.use(requestId())
-  server.use(setLogger(logger))
-  if (config.isDebug)
-    server.use(requestLogger())
-
-  server.onError(async (error, c) => {
-    if (error instanceof HTTPException) {
-      if (error.status < 500)
-        c.var.logger.info(error)
-      else
-        c.var.logger.error(error)
-
+  app.onError((error, c) => {
+    const status = error instanceof HTTPException
+      ? error.status
+      : 500
+    if (error instanceof HTTPException && status < 500)
       return error.getResponse()
-    }
-
-    // unexpected error
-    c.var.logger.error({
-      err: error,
-      method: c.req.raw.method,
-      path: getPath(c.req.raw),
-    })
-    return c.json(
-      {
-        error: 'Oops! Something went wrong.',
-      },
-      500,
-    )
+    return c.json({ error: 'Internal server error' }, status)
   })
 
-  server.get('/', c => c.json({ status: true }))
+  app.get('/', c => c.json({ status: true }))
+  app.post(config.webhookPath, webhookCallback(bot, 'hono', {
+    secretToken: config.botWebhookSecret,
+    // Await the handler's result. Overlapping deliveries share the same update_id task.
+    timeoutMilliseconds: Infinity,
+  }))
 
-  if (config.isWebhookMode) {
-    server.post(
-      '/webhook',
-      webhookCallback(bot, 'hono', {
-        secretToken: config.botWebhookSecret,
-      }),
-    )
-  }
-
-  return server
+  return app
 }
 
-export type Server = Awaited<ReturnType<typeof createServer>>
-
-export function createServerManager(server: Server, options: { host: string, port: number }) {
-  let handle: undefined | ReturnType<typeof serve>
-  return {
-    start() {
-      return new Promise<{ url: string }>((resolve) => {
-        handle = serve(
-          {
-            fetch: server.fetch,
-            hostname: options.host,
-            port: options.port,
-          },
-          info => resolve({
-            url: info.family === 'IPv6'
-              ? `http://[${info.address}]:${info.port}`
-              : `http://${info.address}:${info.port}`,
-          }),
-        )
-      })
-    },
-    stop() {
-      return new Promise<void>((resolve) => {
-        if (handle)
-          handle.close(() => resolve())
-        else
-          resolve()
-      })
-    },
-  }
+export async function listenWebhook(app: Pick<ReturnType<typeof createWebhookApp>, 'fetch'>, host: string, port: number) {
+  const server = createAdaptorServer({ fetch: app.fetch })
+  server.listen(port, host)
+  // Node emits bind failures (such as EADDRINUSE) asynchronously on the server.
+  await once(server, 'listening')
+  return server
 }

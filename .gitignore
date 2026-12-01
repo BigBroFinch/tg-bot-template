@@ -47,6 +47,9 @@ web_modules/
 
 # TypeScript build
 build
+/.build-next-*/
+/.build-previous/
+/.build-lock/
 
 # TypeScript cache
 *.tsbuildinfo
